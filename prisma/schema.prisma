@@ -1,0 +1,242 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum StaffRole {
+  BAKER
+  BARISTA
+  COUNTER
+  LEAD
+}
+
+enum Access {
+  /// Plans every location, sees wages and decides requests
+  MANAGER
+  STAFF
+}
+
+enum WeekStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum ChangeType {
+  PUBLISHED
+  ADDED
+  EDITED
+  REMOVED
+  OPENED
+  HANDED_OVER
+}
+
+enum TimeOffType {
+  VACATION
+  SICK
+  PERSONAL
+}
+
+enum TimeOffStatus {
+  PENDING
+  APPROVED
+  DECLINED
+  CANCELLED
+}
+
+enum SwapStatus {
+  /// Waiting for the colleague who was asked
+  ASKED
+  /// The colleague agreed, a manager has to decide
+  AGREED
+  APPROVED
+  DECLINED
+  CANCELLED
+}
+
+model Location {
+  id        String         @id @default(cuid())
+  name      String         @unique
+  address   String
+  /// IANA name. Shift times are wall clock times in this zone.
+  timeZone  String
+  employees Employee[]
+  weeks     ScheduleWeek[]
+  needs     StaffingNeed[]
+  closures  Closure[]
+}
+
+model Employee {
+  id              String           @id @default(cuid())
+  name            String           @unique
+  access          Access           @default(STAFF)
+  homeLocationId  String
+  roles           StaffRole[]
+  /// Agreed working time per week, breaks not included
+  contractMinutes Int
+  rateCents       Int
+  home            Location         @relation(fields: [homeLocationId], references: [id])
+  shifts          Shift[]
+  unavailability  Unavailability[]
+  timeOff         TimeOff[]        @relation("requester")
+  timeOffDecided  TimeOff[]        @relation("decider")
+  swapsAsked      SwapRequest[]    @relation("requester")
+  swapsReceived   SwapRequest[]    @relation("colleague")
+  swapsDecided    SwapRequest[]    @relation("decider")
+  changes         ScheduleChange[]
+
+  @@index([homeLocationId])
+}
+
+/// Hours a person cannot work, repeated every week, in the time zone of the home location.
+model Unavailability {
+  id         String   @id @default(cuid())
+  employeeId String
+  /// 1 Monday to 7 Sunday
+  weekday    Int
+  startMin   Int
+  endMin     Int
+  reason     String   @default("")
+  employee   Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId])
+}
+
+/// One week of one location. Created with the first shift.
+model ScheduleWeek {
+  id          String           @id @default(cuid())
+  locationId  String
+  /// Always a Monday, checked in the database
+  weekStart   DateTime         @db.Date
+  status      WeekStatus       @default(DRAFT)
+  publishedAt DateTime?        @db.Timestamptz(3)
+  location    Location         @relation(fields: [locationId], references: [id])
+  shifts      Shift[]
+  changes     ScheduleChange[]
+
+  @@unique([locationId, weekStart])
+  @@index([weekStart])
+}
+
+/// `startMin` and `endMin` are what the planner typed, `startsAt` and `endsAt` the same times as
+/// instants. An exclusion constraint in the migration keeps one person from having two shifts at
+/// the same time, in whichever location.
+model Shift {
+  id         String        @id @default(cuid())
+  weekId     String
+  /// Empty for an open shift
+  employeeId String?
+  role       StaffRole
+  /// Day the shift starts on
+  day        DateTime      @db.Date
+  startMin   Int
+  /// Above 1440 when the shift ends after midnight
+  endMin     Int
+  breakMin   Int
+  startsAt   DateTime      @db.Timestamptz(3)
+  endsAt     DateTime      @db.Timestamptz(3)
+  /// Hourly rate copied from the person, so a raise does not rewrite past weeks
+  rateCents  Int?
+  note       String        @default("")
+  /// Last change after the week was published
+  changedAt  DateTime?     @db.Timestamptz(3)
+  week       ScheduleWeek  @relation(fields: [weekId], references: [id], onDelete: Cascade)
+  employee   Employee?     @relation(fields: [employeeId], references: [id])
+  offers     SwapRequest[] @relation("offered")
+  wanted     SwapRequest[] @relation("wanted")
+
+  @@index([weekId])
+  @@index([employeeId, startsAt])
+}
+
+/// Append-only log of a published week. Rows are written in the same transaction as the change.
+model ScheduleChange {
+  id        String       @id @default(cuid())
+  weekId    String
+  type      ChangeType
+  summary   String
+  detail    String       @default("")
+  actorId   String
+  createdAt DateTime     @default(now()) @db.Timestamptz(3)
+  week      ScheduleWeek @relation(fields: [weekId], references: [id], onDelete: Cascade)
+  actor     Employee     @relation(fields: [actorId], references: [id])
+
+  @@index([weekId, createdAt])
+}
+
+/// People needed in a role on a weekday. Windows of the same role add up where they overlap.
+model StaffingNeed {
+  id         String    @id @default(cuid())
+  locationId String
+  role       StaffRole
+  weekday    Int
+  startMin   Int
+  /// Above 1440 when the window ends after midnight
+  endMin     Int
+  count      Int
+  location   Location  @relation(fields: [locationId], references: [id], onDelete: Cascade)
+
+  @@unique([locationId, role, weekday, startMin, endMin])
+}
+
+/// A day on which the location is closed and its staffing needs do not apply.
+model Closure {
+  id         String   @id @default(cuid())
+  locationId String
+  day        DateTime @db.Date
+  reason     String
+  location   Location @relation(fields: [locationId], references: [id], onDelete: Cascade)
+
+  @@unique([locationId, day])
+}
+
+/// Whole days off in the time zone of the home location. Pending and approved requests of one
+/// person cannot overlap, see the exclusion constraint in the migration.
+model TimeOff {
+  id           String        @id @default(cuid())
+  employeeId   String
+  type         TimeOffType
+  firstDay     DateTime      @db.Date
+  lastDay      DateTime      @db.Date
+  note         String        @default("")
+  status       TimeOffStatus @default(PENDING)
+  decidedById  String?
+  decidedAt    DateTime?     @db.Timestamptz(3)
+  decisionNote String        @default("")
+  createdAt    DateTime      @default(now()) @db.Timestamptz(3)
+  employee     Employee      @relation("requester", fields: [employeeId], references: [id], onDelete: Cascade)
+  decidedBy    Employee?     @relation("decider", fields: [decidedById], references: [id])
+
+  @@index([employeeId])
+  @@index([status])
+}
+
+/// Hand a shift to a colleague, or swap it for one of theirs when `wantedShiftId` is set.
+model SwapRequest {
+  id            String     @id @default(cuid())
+  requesterId   String
+  colleagueId   String
+  shiftId       String?
+  wantedShiftId String?
+  /// Shifts in words, kept for the history after a shift was changed or removed
+  offered       String
+  wanted        String?
+  note          String     @default("")
+  status        SwapStatus @default(ASKED)
+  decidedById   String?
+  decidedAt     DateTime?  @db.Timestamptz(3)
+  decisionNote  String     @default("")
+  createdAt     DateTime   @default(now()) @db.Timestamptz(3)
+  requester     Employee   @relation("requester", fields: [requesterId], references: [id], onDelete: Cascade)
+  colleague     Employee   @relation("colleague", fields: [colleagueId], references: [id], onDelete: Cascade)
+  decidedBy     Employee?  @relation("decider", fields: [decidedById], references: [id])
+  shift         Shift?     @relation("offered", fields: [shiftId], references: [id], onDelete: SetNull)
+  wantedShift   Shift?     @relation("wanted", fields: [wantedShiftId], references: [id], onDelete: SetNull)
+
+  @@index([status])
+  @@index([requesterId])
+  @@index([colleagueId])
+}
