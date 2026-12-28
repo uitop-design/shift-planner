@@ -3,6 +3,7 @@ import { scheduleRouter } from './schedule';
 import { sessionRouter } from './session';
 import { shiftRouter } from './shift';
 import { staffingRouter } from './staffing';
+import { swapRouter } from './swap';
 import { timeOffRouter } from './time-off';
 
 export const appRouter = router({
@@ -11,6 +12,7 @@ export const appRouter = router({
   shift: shiftRouter,
   staffing: staffingRouter,
   timeOff: timeOffRouter,
+  swap: swapRouter,
 });
 
 export type AppRouter = typeof appRouter;
