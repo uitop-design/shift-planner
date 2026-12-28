@@ -1,0 +1,52 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Segoe UI Variable Text", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Trebuchet MS", "Fira Sans", "Segoe UI", ui-sans-serif, sans-serif;
+  --color-flour: #f4f2f5;
+  --color-crust: #2a1c28;
+  --color-beet: #a3195b;
+  --color-beet-dark: #7f0f45;
+  --color-beet-soft: #f8e6ee;
+  --color-baker: #c47a00;
+  --color-barista: #009478;
+  --color-counter: #3f63c8;
+  --color-lead: #a3195b;
+}
+
+html {
+  color-scheme: light;
+}
+
+body {
+  @apply bg-flour font-sans text-crust antialiased;
+}
+
+h1,
+h2,
+h3 {
+  @apply font-display;
+}
+
+/* Shop awning above the navigation: stripes cut into scallops */
+.awning {
+  height: 34px;
+  background: repeating-linear-gradient(90deg, var(--color-beet) 0 26px, #fff 26px 52px);
+  mask:
+    radial-gradient(circle 13px at 13px 0, #000 98%, transparent) 0 20px / 26px 14px repeat-x,
+    linear-gradient(#000 0 0) 0 0 / 100% 20px no-repeat;
+  filter: drop-shadow(0 1px 0 rgb(42 28 40 / 25%));
+}
+
+/* Cells where a person cannot be planned: time off and closed days */
+.hatched {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgb(42 28 40 / 7%) 0 4px,
+    transparent 4px 9px
+  );
+}
+
+dialog::backdrop {
+  background: rgb(42 28 40 / 50%);
+}
