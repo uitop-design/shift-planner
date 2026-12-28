@@ -223,7 +223,7 @@ export function PersonView({ id }: { id: string }) {
       >
         {person.home.name} {person.isManager && <Flag tone="beet">Manager</Flag>}
       </PageTitle>
-      <div className="grid items-start gap-6 xl:grid-cols-[1fr_17rem]">
+      <div className="grid items-start gap-6 max-xl:grid-cols-1 xl:grid-cols-[1fr_17rem]">
         <Calendar person={person} onSwap={setSwapping} />
         <div className="space-y-6">
           <Panel title="Contract">

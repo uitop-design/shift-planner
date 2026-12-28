@@ -116,7 +116,7 @@ export function RequestsView() {
       {(swaps.isPending || timeOff.isPending) && !error && <Loading />}
       {swaps.data && timeOff.data && (
         <>
-          <div className="grid items-start gap-6 lg:grid-cols-2">
+          <div className="grid items-start gap-6 max-lg:grid-cols-1 lg:grid-cols-2">
             <Panel title="Shift swaps" aside={`${openSwaps.length} open`}>
               {openSwaps.length === 0 ? (
                 <Empty>No open swap requests.</Empty>

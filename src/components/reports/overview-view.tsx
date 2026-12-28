@@ -112,7 +112,7 @@ function Gaps({ places, week }: { places: Place[]; week: Day }) {
             <li key={`${gap.place.id}-${gap.role}-${gap.day}-${gap.startMin}`}>
               <Link
                 href={scheduleLink(gap.place.id, week)}
-                className="flex items-center gap-4 px-4 py-2 hover:bg-beet-soft"
+                className="flex flex-wrap items-center gap-x-4 px-4 py-2 hover:bg-beet-soft"
               >
                 <span className="w-24 shrink-0 font-medium">{formatWeekday(gap.day)}</span>
                 <span className="w-24 shrink-0 tabular-nums">
@@ -192,8 +192,8 @@ export function OverviewView() {
       {data && (
         <div className={`space-y-6 ${query.isPlaceholderData ? 'opacity-60' : ''}`}>
           <Places places={data.places} week={week} />
-          <div className="grid items-start gap-6 xl:grid-cols-[1fr_22rem]">
-            <div className="space-y-6">
+          <div className="grid items-start gap-6 max-xl:grid-cols-1 xl:grid-cols-[1fr_22rem]">
+            <div className="min-w-0 space-y-6">
               <Panel title="Labour cost per week">
                 <CostChart
                   trend={data.trend}

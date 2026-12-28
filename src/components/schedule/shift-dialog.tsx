@@ -28,7 +28,7 @@ function CandidateRow({
   const blocked = person.issues.some((issue) => issue.blocking);
   return (
     <label
-      className={`flex items-baseline gap-2.5 px-3 py-1.5 has-focus-visible:bg-beet-soft ${
+      className={`flex flex-wrap items-baseline gap-x-2.5 px-3 py-1.5 has-focus-visible:bg-beet-soft ${
         blocked ? 'text-stone-500' : 'cursor-pointer hover:bg-stone-50'
       } ${checked ? 'bg-beet-soft' : ''}`}
     >
@@ -45,7 +45,7 @@ function CandidateRow({
         {Number(((person.otherMin + paidMin) / 60).toFixed(2))} of {formatHours(person.contractMin)}
       </span>
       <span
-        className={`text-xs ${blocked ? '' : first ? 'text-amber-800' : person.isHome ? 'text-emerald-800' : 'text-stone-600'}`}
+        className={`max-sm:w-full max-sm:pl-6 text-xs ${blocked ? '' : first ? 'text-amber-800' : person.isHome ? 'text-emerald-800' : 'text-stone-600'}`}
       >
         {first ? first.message : person.isHome ? 'Fits' : `Fits, usually at ${person.place}`}
         {person.issues.length > 1 && ` and ${person.issues.length - 1} more`}
