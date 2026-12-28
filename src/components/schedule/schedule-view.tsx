@@ -1,15 +1,20 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 import { formatHours, formatInstant } from '@/lib/clock-time';
 import { pluralize } from '@/lib/labels';
 import { formatEuros } from '@/lib/money';
 import { useTRPC } from '@/lib/trpc';
+import { useSaved } from '../form';
 import { LocationTabs } from '../location-tabs';
-import { Flag, LoadError, Loading, PageTitle } from '../ui';
+import { Button, Flag, LoadError, Loading, PageTitle } from '../ui';
 import { useUrlState } from '../use-url-state';
 import { WeekNav } from '../week-nav';
+import { ChangeLog } from './change-log';
 import type { Week } from './shift-card';
+import { ShiftDialog, type ShiftDraft } from './shift-dialog';
+import { CopyDialog, type Move, MoveDialog, PublishDialog } from './week-dialogs';
 import { WeekGrid } from './week-grid';
 
 function Summary({ week }: { week: Week }) {
@@ -18,7 +23,7 @@ function Summary({ week }: { week: Week }) {
   const warnings = week.shifts.filter((shift) => shift.issues.length > 0).length;
   const gaps = (week.coverage ?? []).flatMap((role) => role.days).flatMap((day) => day.gaps);
   return (
-    <p className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+    <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
       {week.status === 'PUBLISHED' ? (
         <span>
           <Flag tone="green">Published</Flag>{' '}
@@ -50,6 +55,17 @@ export function ScheduleView() {
   const { week: weekStart, locationId, set } = useUrlState();
   const query = useQuery(trpc.schedule.week.queryOptions({ locationId, weekStart }));
   const week = query.data;
+  const [draft, setDraft] = useState<ShiftDraft | null>(null);
+  const [dialog, setDialog] = useState<'publish' | 'copy' | null>(null);
+  const [move, setMove] = useState<Move | null>(null);
+  const moving = useMutation(
+    trpc.shift.move.mutationOptions({ onSuccess: useSaved(() => setMove(null)) }),
+  );
+
+  function startMove(next: Move, accepted: string[] = []) {
+    setMove(next);
+    moving.mutate({ id: next.shiftId, day: next.day, employeeId: next.employeeId, accepted });
+  }
 
   return (
     <>
@@ -71,14 +87,65 @@ export function ScheduleView() {
       )}
       {week?.visible && (
         <>
-          <Summary week={week} />
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <Summary week={week} />
+            {week.canEdit && (
+              <div className="flex gap-2">
+                {week.status === 'DRAFT' && week.previousShifts > 0 && (
+                  <Button onClick={() => setDialog('copy')}>Copy previous week</Button>
+                )}
+                {week.status === 'DRAFT' && week.shifts.length > 0 && (
+                  <Button look="primary" onClick={() => setDialog('publish')}>
+                    Publish
+                  </Button>
+                )}
+              </div>
+            )}
+          </div>
           <WeekGrid
             week={week}
-            movingId={null}
-            onOpen={() => {}}
-            onAdd={() => {}}
-            onMove={() => {}}
+            movingId={moving.isPending ? (move?.shiftId ?? null) : null}
+            onOpen={(shift) => setDraft({ day: shift.day, employeeId: shift.employeeId, shift })}
+            onAdd={(day, employeeId) =>
+              setDraft({
+                day,
+                employeeId,
+                shift: null,
+                role: week.people.find((person) => person.id === employeeId)?.roles[0],
+              })
+            }
+            onMove={(shift, day, employeeId) =>
+              startMove({
+                shiftId: shift.id,
+                day,
+                employeeId,
+                name: week.people.find((person) => person.id === employeeId)?.name ?? 'open shifts',
+              })
+            }
           />
+          {week.canEdit && week.status === 'PUBLISHED' && <ChangeLog week={week} />}
+          {draft && (
+            <ShiftDialog
+              locationId={week.location.id}
+              weekStart={week.weekStart}
+              draft={draft}
+              onClose={() => setDraft(null)}
+            />
+          )}
+          {dialog === 'publish' && <PublishDialog week={week} onClose={() => setDialog(null)} />}
+          {dialog === 'copy' && <CopyDialog week={week} onClose={() => setDialog(null)} />}
+          {move && moving.error && (
+            <MoveDialog
+              move={move}
+              error={moving.error}
+              pending={moving.isPending}
+              onAccept={(codes) => startMove(move, codes)}
+              onClose={() => {
+                setMove(null);
+                moving.reset();
+              }}
+            />
+          )}
         </>
       )}
     </>
