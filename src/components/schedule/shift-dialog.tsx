@@ -92,7 +92,7 @@ export function ShiftDialog({
     startMin !== null && endMin !== null && breakMin !== null
       ? { startMin, endMin: endAfter(startMin, endMin), breakMin }
       : null;
-  const paidMin = times ? times.endMin - times.startMin - times.breakMin : 0;
+  const wallMin = times ? times.endMin - times.startMin - times.breakMin : 0;
 
   const candidates = useQuery(
     trpc.shift.candidates.queryOptions(
@@ -103,9 +103,10 @@ export function ShiftDialog({
         role,
         ...(times ?? { startMin: 0, endMin: 1, breakMin: 0 }),
       },
-      { enabled: times !== null && paidMin > 0, placeholderData: keepPreviousData, staleTime: 0 },
+      { enabled: wallMin > 0, placeholderData: keepPreviousData, staleTime: 0 },
     ),
   );
+  const paidMin = candidates.data?.paidMin ?? wallMin;
   const person = candidates.data?.people.find((entry) => entry.id === employeeId);
   const issues = (employeeId ? person?.issues : candidates.data?.openIssues) ?? [];
   const blocked = issues.some((issue) => issue.blocking);
@@ -205,7 +206,7 @@ export function ShiftDialog({
         </Field>
         <Field
           label="Break, minutes"
-          hint={paidMin > 0 ? `${formatHours(paidMin)} paid` : undefined}
+          hint={wallMin > 0 && paidMin > 0 ? `${formatHours(paidMin)} paid` : undefined}
         >
           <input
             type="number"

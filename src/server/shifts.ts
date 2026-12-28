@@ -3,7 +3,13 @@ import type { z } from 'zod';
 import { formatEnd, formatMinutes, toInstant } from '@/lib/clock-time';
 import { type Day, mondayOf, toDate, toDay } from '@/lib/days';
 import { ROLE_LABELS } from '@/lib/labels';
-import { checkAssignment, checkShift, type PlannedShift, weekMinutes } from '@/lib/rules';
+import {
+  checkAssignment,
+  checkShift,
+  type PlannedShift,
+  paidMinutes,
+  weekMinutes,
+} from '@/lib/rules';
 import { describeShift, shiftWhen } from '@/lib/shift-text';
 import type {
   candidatesInput,
@@ -233,6 +239,8 @@ export async function listCandidates(db: Db, input: z.output<typeof candidatesIn
     issues.some((issue) => issue.blocking) ? 2 : issues.length > 0 ? 1 : 0;
   return {
     openIssues: checkShift(planned),
+    /** Real length, an hour more or less when the clocks change during the shift */
+    paidMin: paidMinutes(planned),
     people: [...people.values()]
       .map((person) => ({
         id: person.id,
