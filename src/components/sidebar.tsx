@@ -65,43 +65,48 @@ export function Sidebar() {
   const waiting = useQuery(trpc.session.waiting.queryOptions());
   const links = user.isManager ? MANAGER_LINKS : STAFF_LINKS;
   return (
-    <aside className="flex flex-col border-stone-300 bg-white md:sticky md:top-0 md:h-screen md:w-52 md:shrink-0 md:border-r">
-      <div className="awning" />
-      <Link href="/" className="px-5 pt-3 font-display text-2xl font-bold tracking-tight text-beet">
-        Pennyloaf
-      </Link>
-      <p className="px-5 text-xs text-stone-600">Shift planner</p>
-      <nav className="mt-5 flex flex-wrap gap-0.5 px-3 md:flex-col">
-        {links.map((link) => {
-          const active = link.href === '/' ? pathname === '/' : pathname.startsWith(link.href);
-          return (
-            <Link
-              key={link.href}
-              href={link.href}
-              aria-current={active ? 'page' : undefined}
-              className={`flex items-center justify-between rounded-md px-2.5 py-2 text-sm ${
-                active ? 'bg-beet font-semibold text-white' : 'hover:bg-beet-soft'
-              }`}
-            >
-              {link.label}
-              {link.href === '/requests' && !!waiting.data && (
-                <span
-                  className={`ml-2 rounded-full px-1.5 text-xs font-semibold tabular-nums ${
-                    active ? 'bg-white text-beet' : 'bg-beet text-white'
-                  }`}
-                >
-                  {waiting.data}
-                </span>
-              )}
-            </Link>
-          );
-        })}
-      </nav>
-      <div className="space-y-3 px-5 py-5 md:mt-auto">
-        <p className="text-xs text-stone-600">
-          {weekdayName(weekdayOf(today))}, {formatDay(today)}
-        </p>
-        <UserSwitcher />
+    <aside className="border-stone-300 bg-white md:w-52 md:shrink-0 md:border-r">
+      <div className="flex flex-col md:sticky md:top-0 md:h-screen">
+        <div className="awning" />
+        <Link
+          href="/"
+          className="px-5 pt-3 font-display text-2xl font-bold tracking-tight text-beet"
+        >
+          Pennyloaf
+        </Link>
+        <p className="px-5 text-xs text-stone-600">Shift planner</p>
+        <nav className="mt-5 flex flex-wrap gap-0.5 px-3 md:flex-col">
+          {links.map((link) => {
+            const active = link.href === '/' ? pathname === '/' : pathname.startsWith(link.href);
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                aria-current={active ? 'page' : undefined}
+                className={`flex items-center justify-between rounded-md px-2.5 py-2 text-sm ${
+                  active ? 'bg-beet font-semibold text-white' : 'hover:bg-beet-soft'
+                }`}
+              >
+                {link.label}
+                {link.href === '/requests' && !!waiting.data && (
+                  <span
+                    className={`ml-2 rounded-full px-1.5 text-xs font-semibold tabular-nums ${
+                      active ? 'bg-white text-beet' : 'bg-beet text-white'
+                    }`}
+                  >
+                    {waiting.data}
+                  </span>
+                )}
+              </Link>
+            );
+          })}
+        </nav>
+        <div className="space-y-3 px-5 py-5 md:mt-auto">
+          <p className="text-xs text-stone-600">
+            {weekdayName(weekdayOf(today))}, {formatDay(today)}
+          </p>
+          <UserSwitcher />
+        </div>
       </div>
     </aside>
   );

@@ -31,7 +31,7 @@ h3 {
 /* Shop awning above the navigation: stripes cut into scallops */
 .awning {
   height: 34px;
-  background: repeating-linear-gradient(90deg, var(--color-beet) 0 26px, #fff 26px 52px);
+  background: repeating-linear-gradient(90deg, var(--color-beet) 0 26px, #f0bfd3 26px 52px);
   mask:
     radial-gradient(circle 13px at 13px 0, #000 98%, transparent) 0 20px / 26px 14px repeat-x,
     linear-gradient(#000 0 0) 0 0 / 100% 20px no-repeat;
